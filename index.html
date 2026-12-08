@@ -7,27 +7,268 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#14b8a6">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/dexie/dist/dexie.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="dexie.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg-app: #04090e;
       --bg-card: #0c1720;
       --bg-soft: #12222f;
       --accent-teal: #14b8a6;
+      --accent-emerald: #10b981;
       --accent-amber: #f59e0b;
     }
-    body {
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
       background-color: var(--bg-app);
       color: #f1f5f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
+
+    /* ============================================================
+       LAYOUT OFFLINE COMPLETO — LOGIN, SIGN UP, RECUPERAÇÃO & BLOQUEIO
+       Garante visual idêntico ao Tailwind mesmo sem internet
+       ============================================================ */
+    #tela-cadastro-academia {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: radial-gradient(circle at top, rgba(20, 184, 166, 0.16), #04090e 70%);
+    }
+
+    #tela-bloqueio {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: radial-gradient(circle at top, rgba(245, 158, 11, 0.16), #04090e 70%);
+    }
+
+    #tela-cadastro-academia > div,
+    #tela-bloqueio > div {
+      background-color: #0c1720;
+      padding: 1.75rem;
+      border-radius: 1.5rem;
+      width: 100%;
+      max-width: 28rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(20, 184, 166, 0.22);
+    }
+
+    #tela-bloqueio > div {
+      border-color: rgba(245, 158, 11, 0.32);
+      text-align: center;
+    }
+
+    /* Cabeçalho do cartão de Login / Sign up */
+    #tela-cadastro-academia > div > div:first-child {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    #tela-cadastro-academia > div > div:first-child > div:first-child {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* Logo GC */
+    #tela-cadastro-academia > div > div:first-child > div:first-child > div:first-child {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 1rem;
+      background: linear-gradient(135deg, #2dd4bf, #059669);
+      color: #04090e;
+      font-weight: 900;
+      font-size: 1.125rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 10px 20px -5px rgba(20, 184, 166, 0.35);
+    }
+
+    #tela-cadastro-academia h1 {
+      margin: 0.125rem 0 0 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    #tela-cadastro-academia > div > div:first-child span:first-child {
+      display: block;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #2dd4bf;
+    }
+
+    /* Badge 30d Grátis */
+    #tela-cadastro-academia > div > div:first-child > span:last-child {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Abas Log in / Sign up */
+    #tela-cadastro-academia > div > div:nth-child(2) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.375rem;
+      padding: 0.375rem;
+      border-radius: 1rem;
+      background-color: #04090e;
+      border: 1px solid #1e293b;
+      margin-bottom: 1.5rem;
+    }
+
+    #btn-auth-login,
+    #btn-auth-signup {
+      border: none;
+      padding: 0.65rem 0.75rem;
+      border-radius: 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    #btn-auth-login.bg-teal-400,
+    #btn-auth-signup.bg-teal-400 {
+      background-color: #2dd4bf !important;
+      color: #04090e !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 12px rgba(45, 212, 191, 0.25);
+    }
+
+    #btn-auth-login:not(.bg-teal-400),
+    #btn-auth-signup:not(.bg-teal-400) {
+      background-color: transparent !important;
+      color: #94a3b8 !important;
+      font-weight: 700 !important;
+    }
+
+    /* Formulários de Login, Sign Up e Recuperação */
+    #form-login > div,
+    #form-academia > div,
+    #form-recuperar-pin > div {
+      margin-bottom: 0.95rem;
+    }
+
+    #form-academia > p,
+    #form-recuperar-pin > p {
+      color: #94a3b8;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      margin: 0 0 1rem 0;
+    }
+
+    #tela-cadastro-academia label,
+    #tela-bloqueio label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
+    }
+
+    #tela-cadastro-academia input,
+    #tela-bloqueio input {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border-radius: 1rem;
+      background-color: #04090e;
+      border: 1px solid #1e293b;
+      color: #ffffff;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    #tela-cadastro-academia input::placeholder,
+    #tela-bloqueio input::placeholder {
+      color: #475569;
+    }
+
+    #tela-cadastro-academia input:focus,
+    #tela-bloqueio input:focus {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
+    }
+
+    #form-login button[type="submit"],
+    #form-academia button[type="submit"],
+    #form-recuperar-pin button[type="submit"],
+    #form-ativar-licenca button[type="submit"] {
+      width: 100%;
+      margin-top: 0.35rem;
+      padding: 0.9rem 1rem;
+      border: none;
+      border-radius: 1rem;
+      background: linear-gradient(90deg, #2dd4bf, #10b981);
+      color: #04090e;
+      font-size: 0.875rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 22px -6px rgba(20, 184, 166, 0.35);
+      transition: transform 0.12s ease, opacity 0.18s ease;
+    }
+
+    #form-login button[type="submit"]:active,
+    #form-academia button[type="submit"]:active,
+    #form-recuperar-pin button[type="submit"]:active,
+    #form-ativar-licenca button[type="submit"]:active {
+      transform: scale(0.99);
+    }
+
+    #msg-erro-auth,
+    #msg-erro-chave {
+      color: #fb7185;
+      font-size: 0.78rem;
+      text-align: center;
+      margin-top: 0.85rem;
+    }
+
+    /* Fallbacks gerais para painel principal offline */
+    input, select, button {
+      font-family: inherit;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #1e3344; border-radius: 9999px; }
   </style>
 </head>
 <body class="bg-[#04090e] text-slate-100 font-sans antialiased min-h-screen selection:bg-teal-400 selection:text-slate-950">
 
-  <!-- 1. ECRÃ DE AUTENTICAÇÃO (LOGIN & SIGN UP) -->
+  <!-- 1. ECRÃ DE AUTENTICAÇÃO (LOGIN, SIGN UP & RECUPERAÇÃO DE PIN) -->
   <div id="tela-cadastro-academia" class="hidden min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top,_#14b8a622,_#04090e_70%)]">
     <div class="bg-[#0c1720] p-6 sm:p-8 rounded-3xl shadow-2xl w-full max-w-md border border-teal-500/20">
       <div class="flex items-center justify-between mb-6">
@@ -61,12 +302,18 @@
       <form id="form-login" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Telefone ou Email *</label>
-          <input type="text" id="login-identificador" required placeholder="Ex: 84 000 0000"
+          <input type="text" id="login-identificador" required autocomplete="username" placeholder="Ex: 84 000 0000"
                  class="w-full p-3.5 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Palavra-passe *</label>
-          <input type="password" id="login-senha" required placeholder="••••••••"
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 !mb-0">Palavra-passe / PIN *</label>
+            <button type="button" onclick="alternarAbaAuth('recuperar')"
+                    class="text-[11px] font-semibold text-teal-400 hover:text-teal-300 transition bg-transparent border-0 p-0 cursor-pointer">
+              Esqueceu o PIN?
+            </button>
+          </div>
+          <input type="password" id="login-senha" required autocomplete="current-password" placeholder="••••••••"
                  class="w-full p-3.5 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
         </div>
         <button type="submit" class="w-full bg-gradient-to-r from-teal-400 to-emerald-500 hover:opacity-95 text-slate-950 font-extrabold py-3.5 rounded-2xl text-sm transition shadow-lg shadow-teal-500/20">
@@ -93,8 +340,8 @@
                  class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Palavra-passe *</label>
-          <input type="password" id="gym-senha" required minlength="4" placeholder="Mínimo 4 caracteres"
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Palavra-passe / PIN *</label>
+          <input type="password" id="gym-senha" required minlength="4" autocomplete="new-password" placeholder="Mínimo 4 caracteres"
                  class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
         </div>
         <button type="submit" class="w-full bg-gradient-to-r from-teal-400 to-emerald-500 hover:opacity-95 text-slate-950 font-extrabold py-3.5 rounded-2xl text-sm transition shadow-lg shadow-teal-500/20">
@@ -102,7 +349,37 @@
         </button>
       </form>
 
-      <p id="msg-erro-auth" class="text-rose-400 text-xs text-center mt-4 hidden"></p>
+      <!-- RECUPERAR / REDEFINIR PIN -->
+      <form id="form-recuperar-pin" class="hidden space-y-3.5">
+        <p class="text-slate-400 text-xs leading-relaxed">
+          Confirma o <strong class="text-white">número de telefone</strong> e o <strong class="text-white">nome exato da academia</strong> para definir um novo PIN de acesso.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Telefone / Email Registado *</label>
+          <input type="text" id="rec-telefone" required placeholder="Ex: 84 000 0000"
+                 class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Nome da Academia *</label>
+          <input type="text" id="rec-nome-academia" required placeholder="Ex: Maputo Fitness Club"
+                 class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Novo PIN / Palavra-passe *</label>
+          <input type="password" id="rec-novo-pin" required minlength="4" autocomplete="new-password" placeholder="Mínimo 4 caracteres"
+                 class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
+        </div>
+        <button type="submit" id="btn-submit-recuperar"
+                class="w-full bg-gradient-to-r from-teal-400 to-emerald-500 hover:opacity-95 text-slate-950 font-extrabold py-3.5 rounded-2xl text-sm transition shadow-lg shadow-teal-500/20">
+          Redefinir PIN & Entrar
+        </button>
+        <button type="button" onclick="alternarAbaAuth('login')"
+                class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-white transition bg-transparent border-0 cursor-pointer">
+          ← Voltar para Log in
+        </button>
+      </form>
+
+      <p id="msg-erro-auth" class="text-rose-400 text-xs text-center mt-4 hidden" role="alert"></p>
     </div>
   </div>
 
@@ -120,7 +397,7 @@
 
       <!-- Instrução de desbloqueio logo abaixo do ID -->
       <p id="instrucao-desbloqueio" class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
-        Para desbloquear envia o valor de <strong class="text-white">100MT</strong> para os seguintes Nr: <strong id="info-mpesa" class="font-mono text-teal-300">846759324</strong> &amp; <strong id="info-emola" class="font-mono text-amber-300">875096046</strong> e reencaminhe o comprovativo junto com seu ID.
+        Para desbloquear envia o valor de <strong class="text-white">170MT</strong> para os seguintes Nr: <strong id="info-mpesa" class="font-mono text-teal-300">846759324</strong> &amp; <strong id="info-emola" class="font-mono text-amber-300">875096046</strong> e reencaminhe o comprovativo junto com seu ID.
       </p>
 
       <form id="form-ativar-licenca" class="space-y-3">
@@ -130,10 +407,15 @@
           Ativar Licença (+30 Dias)
         </button>
       </form>
-      <p id="msg-erro-chave" class="text-rose-400 text-xs mt-3 hidden"></p>
-      <button type="button" onclick="terminarSessao()" class="mt-4 text-xs text-slate-400 hover:text-white underline">
-        Voltar ao Login
-      </button>
+      <p id="msg-erro-chave" class="text-rose-400 text-xs mt-3 hidden" role="alert"></p>
+      <div class="mt-4 flex items-center justify-center gap-4 text-xs">
+        <button type="button" onclick="terminarSessao()" class="text-slate-400 hover:text-white underline">
+          Voltar ao Login
+        </button>
+        <button type="button" onclick="repoorLicencaTeste()" class="text-teal-400 hover:text-teal-300 underline">
+          Repor +30d (Teste)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -154,31 +436,31 @@
               <p class="text-[11px] font-mono text-slate-400 truncate">ID: <span id="header-gym-id" class="text-teal-400"></span></p>
             </div>
           </div>
-          <button onclick="toggleMenuLateral(false)" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-xl">✕</button>
+          <button type="button" onclick="toggleMenuLateral(false)" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-xl">✕</button>
         </div>
 
-        <nav class="p-3 space-y-1.5">
-          <button onclick="mudarAba('aba-inicio')" id="btn-aba-inicio"
+        <nav class="p-3 space-y-1.5" aria-label="Navegação principal">
+          <button type="button" onclick="mudarAba('aba-inicio')" id="btn-aba-inicio"
                   class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition bg-teal-400 text-slate-950 text-left">
             <span>🏠</span>
             <span>Início & Check-in</span>
           </button>
-          <button onclick="mudarAba('aba-alunos')" id="btn-aba-alunos"
+          <button type="button" onclick="mudarAba('aba-alunos')" id="btn-aba-alunos"
                   class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-slate-300 hover:bg-[#12222f] hover:text-white text-left">
             <span>👥</span>
             <span>Alunos</span>
           </button>
-          <button onclick="mudarAba('aba-historico-treinos')" id="btn-aba-historico-treinos"
+          <button type="button" onclick="mudarAba('aba-historico-treinos')" id="btn-aba-historico-treinos"
                   class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-slate-300 hover:bg-[#12222f] hover:text-white text-left">
             <span>📅</span>
             <span>Histórico de Treinos</span>
           </button>
-          <button onclick="mudarAba('aba-caixa')" id="btn-aba-caixa"
+          <button type="button" onclick="mudarAba('aba-caixa')" id="btn-aba-caixa"
                   class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-slate-300 hover:bg-[#12222f] hover:text-white text-left">
             <span>💵</span>
             <span>Caixa & Relatórios</span>
           </button>
-          <button onclick="mudarAba('aba-definicoes')" id="btn-aba-definicoes"
+          <button type="button" onclick="mudarAba('aba-definicoes')" id="btn-aba-definicoes"
                   class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-slate-300 hover:bg-[#12222f] hover:text-white text-left">
             <span>⚙️</span>
             <span>Definições & Backup</span>
@@ -190,7 +472,7 @@
         <div class="p-3 rounded-2xl bg-[#04090e] border border-slate-800/90 space-y-2">
           <div class="flex items-center justify-between gap-1">
             <span class="text-[11px] text-slate-400">Offline Dexie</span>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-400">
+            <span id="status-rede-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-400">
               <span class="w-2 h-2 rounded-full bg-teal-400"></span> Ativo
             </span>
           </div>
@@ -198,12 +480,12 @@
             <span id="badge-dias-restantes" class="bg-teal-500/15 text-teal-300 text-[11px] font-bold px-2.5 py-1 rounded-full border border-teal-500/30">
               30 dias restantes
             </span>
-            <button onclick="simularExpiracao()" class="text-[11px] bg-[#12222f] hover:bg-slate-700 px-2 py-1 rounded-xl text-slate-300 transition">
+            <button type="button" id="btn-simular-expiracao" onclick="simularExpiracao()" class="text-[11px] bg-[#12222f] hover:bg-slate-700 px-2 py-1 rounded-xl text-slate-300 transition">
               Expirar
             </button>
           </div>
         </div>
-        <button onclick="terminarSessao()" class="w-full py-2 px-3 rounded-2xl bg-[#04090e] hover:bg-rose-500/15 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-rose-300 transition">
+        <button type="button" onclick="terminarSessao()" class="w-full py-2 px-3 rounded-2xl bg-[#04090e] hover:bg-rose-500/15 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-rose-300 transition">
           Terminar Sessão
         </button>
       </div>
@@ -213,7 +495,7 @@
     <div class="flex-1 flex flex-col min-w-0">
       <header class="h-16 bg-[#04090e]/90 backdrop-blur border-b border-slate-800/80 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20">
         <div class="flex items-center gap-3">
-          <button onclick="toggleMenuLateral(true)" class="lg:hidden p-2 rounded-2xl bg-[#0c1720] border border-slate-800 text-slate-200 hover:border-teal-400/50 transition">
+          <button type="button" onclick="toggleMenuLateral(true)" class="lg:hidden p-2 rounded-2xl bg-[#0c1720] border border-slate-800 text-slate-200 hover:border-teal-400/50 transition">
             ☰
           </button>
           <div>
@@ -261,7 +543,7 @@
             <div class="bg-[#0c1720] p-5 rounded-3xl border border-slate-800/80 flex items-center justify-between">
               <div>
                 <p class="text-slate-400 text-[11px] font-bold uppercase tracking-wider">Caixa de Hoje</p>
-                <p class="text-3xl font-extrabold text-white mt-1">0,00 MT</p>
+                <p id="stat-caixa-hoje" class="text-3xl font-extrabold text-white mt-1">0,00 MT</p>
               </div>
               <div class="w-12 h-12 rounded-2xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-300 font-black">
                 MT
@@ -270,13 +552,18 @@
           </div>
 
           <div class="bg-[#0c1720] p-6 rounded-3xl border border-slate-800/80">
-            <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h2 class="text-base sm:text-lg font-extrabold text-white">Check-in Rápido na Receção</h2>
-                <p class="text-xs text-slate-400">Pesquisa pelo nome do aluno para validar a mensalidade e registar entrada.</p>
+                <p class="text-xs text-slate-400">Lê o QR Code do cartão do aluno ou pesquisa pelo nome (limite de 1 check-in/dia).</p>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#12222f] text-teal-300">Receção</span>
+              <button type="button" onclick="abrirLeitorQRCode()"
+                      class="px-4 py-2 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-teal-500/20 transition">
+                <span>📷</span>
+                <span>Ler QR Code</span>
+              </button>
             </div>
+            <div id="feedback-checkin-banner" class="hidden mb-3.5 p-3.5 rounded-2xl border text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 transition"></div>
             <div class="relative">
               <input type="text" id="input-pesquisa-checkin" placeholder="Pesquisar aluno por nome..."
                      class="w-full p-3.5 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none transition">
@@ -339,7 +626,7 @@
                 </select>
               </div>
               <div class="flex items-end">
-                <button type="submit" class="w-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold p-3 rounded-2xl text-sm transition shadow-lg shadow-teal-500/15">
+                <button type="submit" id="btn-salvar-aluno" class="w-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold p-3 rounded-2xl text-sm transition shadow-lg shadow-teal-500/15">
                   Salvar & Pagar
                 </button>
               </div>
@@ -357,10 +644,10 @@
                 </button>
               </div>
               <div class="flex flex-wrap gap-1.5 text-xs">
-                <button onclick="filtrarAlunos('todos')" id="filtro-todos" class="px-3.5 py-1.5 rounded-full bg-teal-400 text-slate-950 font-extrabold transition">Todos</button>
-                <button onclick="filtrarAlunos('ativos')" id="filtro-ativos" class="px-3.5 py-1.5 rounded-full bg-[#04090e] border border-slate-800 text-slate-300 hover:bg-[#12222f] transition">Ativos</button>
-                <button onclick="filtrarAlunos('breve')" id="filtro-breve" class="px-3.5 py-1.5 rounded-full bg-[#04090e] border border-slate-800 text-slate-300 hover:bg-[#12222f] transition">Expira em breve</button>
-                <button onclick="filtrarAlunos('expirados')" id="filtro-expirados" class="px-3.5 py-1.5 rounded-full bg-[#04090e] border border-slate-800 text-slate-300 hover:bg-[#12222f] transition">Expirados</button>
+                <button type="button" onclick="filtrarAlunos('todos')" id="filtro-todos" class="px-3.5 py-1.5 rounded-full bg-teal-400 text-slate-950 font-extrabold transition">Todos</button>
+                <button type="button" onclick="filtrarAlunos('ativos')" id="filtro-ativos" class="px-3.5 py-1.5 rounded-full bg-[#04090e] border border-slate-800 text-slate-300 hover:bg-[#12222f] transition">Ativos</button>
+                <button type="button" onclick="filtrarAlunos('breve')" id="filtro-breve" class="px-3.5 py-1.5 rounded-full bg-[#04090e] border border-slate-800 text-slate-300 hover:bg-[#12222f] transition">Expira em breve</button>
+                <button type="button" onclick="filtrarAlunos('expirados')" id="filtro-expirados" class="px-3.5 py-1.5 rounded-full bg-[#04090e] border border-slate-800 text-slate-300 hover:bg-[#12222f] transition">Expirados</button>
               </div>
             </div>
             <div class="overflow-x-auto">
@@ -425,7 +712,7 @@
             <div class="bg-[#0c1720] border border-slate-800/80 rounded-2xl p-4">
               <p class="text-[11px] text-slate-400 uppercase font-semibold">Média / Dia</p>
               <p id="hist-media-dia" class="text-2xl font-black text-white mt-1">0</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">entradas por dia</p>
+              <p id="hist-pico-sub" class="text-[11px] text-slate-500 mt-0.5">entradas por dia</p>
             </div>
 
             <div class="bg-[#0c1720] border border-slate-800/80 rounded-2xl p-4">
@@ -505,8 +792,35 @@
           </div>
 
           <div class="bg-[#0c1720] p-6 rounded-3xl border border-slate-800/80">
-            <h2 class="text-base sm:text-lg font-extrabold text-white mb-4">Relatórios e Faturamento</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-white">Relatórios e Faturamento</h2>
+                <p class="text-xs text-slate-400">Acompanha o total semanal, o mês atual ou filtra por qualquer mês.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="filtro-mes-faturamento" onchange="selecionarMesFaturamento(this.value)"
+                        class="bg-[#04090e] border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-white outline-none focus:border-teal-400 transition">
+                  <option value="01">Janeiro</option>
+                  <option value="02">Fevereiro</option>
+                  <option value="03">Março</option>
+                  <option value="04">Abril</option>
+                  <option value="05">Maio</option>
+                  <option value="06">Junho</option>
+                  <option value="07">Julho</option>
+                  <option value="08">Agosto</option>
+                  <option value="09">Setembro</option>
+                  <option value="10">Outubro</option>
+                  <option value="11">Novembro</option>
+                  <option value="12">Dezembro</option>
+                </select>
+                <button type="button" id="btn-limpar-filtro-mes" onclick="selecionarMesFaturamento(obterChaveDataLocal().slice(5, 7))"
+                        class="px-3.5 py-2 rounded-xl bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/30 text-teal-300 text-xs font-bold transition">
+                  Mês Atual
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               <div class="bg-[#04090e] p-4 rounded-2xl border border-slate-800">
                 <p class="text-xs text-slate-400">Últimos 7 Dias</p>
                 <p id="relatorio-total-semana" class="text-2xl font-extrabold text-teal-400 mt-1">0,00 MT</p>
@@ -515,7 +829,12 @@
                 <p class="text-xs text-slate-400">Mês Atual</p>
                 <p id="relatorio-total-mes" class="text-2xl font-extrabold text-amber-400 mt-1">0,00 MT</p>
               </div>
+              <div class="bg-[#04090e] p-4 rounded-2xl border border-teal-500/30">
+                <p id="label-total-mes-filtrado" class="text-xs text-teal-300 font-semibold">Total do Mês</p>
+                <p id="relatorio-total-mes-filtrado" class="text-2xl font-extrabold text-white mt-1">0,00 MT</p>
+              </div>
             </div>
+
             <h3 class="text-sm font-bold text-slate-300 mb-3">Histórico Geral de Pagamentos</h3>
             <div class="overflow-x-auto max-h-60 overflow-y-auto">
               <table class="w-full text-left border-collapse">
@@ -537,167 +856,560 @@
         <!-- ABA 4: DEFINIÇÕES & BACKUP -->
         <div id="aba-definicoes" class="hidden space-y-6">
           <div class="bg-[#0c1720] p-6 rounded-3xl border border-slate-800/80">
-            <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
-              <h2 class="text-base font-extrabold text-white">Preços dos Planos da Academia</h2>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#12222f] text-slate-300">Configuração</span>
-            </div>
-            <form id="form-precos" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <h2 class="text-base sm:text-lg font-extrabold text-white mb-1">Preços dos Planos (Moeda: MT)</h2>
+            <p class="text-xs text-slate-400 mb-4">Define os valores aplicados no cadastro e na renovação dos alunos.</p>
+            <form id="form-precos-planos" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               <div>
-                <label class="block text-xs text-slate-400 mb-1">Diário (MT)</label>
-                <input type="number" id="preco-diario" required min="1" step="0.01"
-                       class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none">
+                <label class="block text-xs text-slate-400 mb-1">Plano Diário (MT)</label>
+                <input type="number" id="preco-diario" required min="1" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white outline-none focus:border-teal-400">
               </div>
               <div>
-                <label class="block text-xs text-slate-400 mb-1">Semanal (MT)</label>
-                <input type="number" id="preco-semanal" required min="1" step="0.01"
-                       class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none">
+                <label class="block text-xs text-slate-400 mb-1">Plano Semanal (MT)</label>
+                <input type="number" id="preco-semanal" required min="1" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white outline-none focus:border-teal-400">
               </div>
               <div>
-                <label class="block text-xs text-slate-400 mb-1">Mensal (MT)</label>
-                <input type="number" id="preco-mensal" required min="1" step="0.01"
-                       class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none">
+                <label class="block text-xs text-slate-400 mb-1">Plano Mensal (MT)</label>
+                <input type="number" id="preco-mensal" required min="1" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white outline-none focus:border-teal-400">
               </div>
-              <button type="submit" class="w-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold p-3 rounded-2xl text-sm transition">
+              <button type="submit" id="btn-guardar-precos" class="bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold p-3 rounded-2xl text-sm transition">
                 Guardar Preços
               </button>
             </form>
           </div>
 
           <div class="bg-[#0c1720] p-6 rounded-3xl border border-slate-800/80">
-            <h2 class="text-base font-extrabold text-white mb-2">Cópia de Segurança (Backup JSON) &amp; Nuvem</h2>
-            <p class="text-xs text-slate-400 mb-4">
-              Os teus dados ficam guardados localmente no Dexie (offline) e sincronizam automaticamente com a nuvem quando há internet. Podes também exportar ou importar um ficheiro JSON de backup.
-            </p>
+            <h2 class="text-base sm:text-lg font-extrabold text-white mb-1">Segurança de Dados & Backup</h2>
+            <p class="text-xs text-slate-400 mb-4">Os dados ficam guardados no dispositivo e sincronizados com a nuvem. Faz cópias de segurança regularmente.</p>
             <div class="flex flex-wrap gap-3">
-              <button type="button" onclick="exportarBackup()"
-                      class="bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold px-4 py-2.5 rounded-2xl text-xs transition">
+              <button type="button" onclick="sincronizarManualAgora()" class="bg-teal-400 hover:bg-teal-300 text-slate-950 px-4 py-2.5 rounded-2xl text-sm font-extrabold transition">
+                Sincronizar Agora
+              </button>
+              <button type="button" onclick="exportarBackup()" class="bg-[#12222f] hover:bg-slate-700 text-white px-4 py-2.5 rounded-2xl text-sm font-bold transition border border-slate-700">
                 Exportar Backup (.json)
               </button>
-              <label class="cursor-pointer bg-[#12222f] hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-2xl text-xs border border-slate-700 transition">
+              <label class="bg-[#04090e] hover:bg-[#12222f] text-slate-200 px-4 py-2.5 rounded-2xl text-sm font-bold cursor-pointer transition border border-slate-800">
                 Importar Backup (.json)
-                <input type="file" id="input-importar-backup" accept="application/json" onchange="importarBackup(event)" class="hidden">
+                <input type="file" id="input-importar-backup" accept=".json" class="hidden" onchange="importarBackup(event)">
               </label>
             </div>
           </div>
         </div>
-
       </main>
     </div>
+
+    <!-- Barra Inferior Mobile -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0c1720]/95 backdrop-blur border-t border-slate-800/90 grid grid-cols-5 px-1 py-1.5" aria-label="Atalhos rápidos">
+      <button type="button" onclick="mudarAba('aba-inicio')" id="mob-aba-inicio"
+              class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-extrabold bg-teal-400 text-slate-950 transition">
+        <span class="text-sm leading-none mb-0.5">🏠</span>
+        <span>Início</span>
+      </button>
+      <button type="button" onclick="mudarAba('aba-alunos')" id="mob-aba-alunos"
+              class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-semibold text-slate-400 transition">
+        <span class="text-sm leading-none mb-0.5">👥</span>
+        <span>Alunos</span>
+      </button>
+      <button type="button" onclick="mudarAba('aba-historico-treinos')" id="mob-aba-historico-treinos"
+              class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-semibold text-slate-400 transition">
+        <span class="text-sm leading-none mb-0.5">📅</span>
+        <span>Treinos</span>
+      </button>
+      <button type="button" onclick="mudarAba('aba-caixa')" id="mob-aba-caixa"
+              class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-semibold text-slate-400 transition">
+        <span class="text-sm leading-none mb-0.5">💵</span>
+        <span>Caixa</span>
+      </button>
+      <button type="button" onclick="mudarAba('aba-definicoes')" id="mob-aba-definicoes"
+              class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-semibold text-slate-400 transition">
+        <span class="text-sm leading-none mb-0.5">⚙️</span>
+        <span>Ajustes</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- MODAL DE RENOVAÇÃO DE PLANO DO ALUNO -->
-  <div id="modal-renovacao" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-[#0c1720] border border-slate-700 rounded-3xl p-6 w-full max-w-md shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold text-white">Renovar Plano do Aluno</h3>
-        <button type="button" onclick="fecharModalRenovacao()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
-      </div>
-      <p id="modal-aluno-nome" class="text-xs text-teal-400 font-semibold mb-4">Aluno: ---</p>
-      <form id="form-renovar-aluno" class="space-y-4">
-        <input type="hidden" id="modal-aluno-id">
+  <!-- MODAL DE RENOVAÇÃO -->
+  <div id="modal-renovacao" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="bg-[#0c1720] p-6 rounded-3xl w-full max-w-sm border border-slate-800 shadow-2xl">
+      <h3 class="text-lg font-extrabold text-white mb-1">Renovar Mensalidade</h3>
+      <p id="modal-renovacao-aluno-nome" class="text-sm text-teal-400 font-bold mb-4"></p>
+      <form id="form-renovar-aluno" class="space-y-3">
+        <input type="hidden" id="renovacao-aluno-id">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Novo Plano / Extensão</label>
-          <select id="modal-plano-select" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none"></select>
+          <label class="block text-xs text-slate-400 mb-1">Novo Plano</label>
+          <select id="renovacao-plano" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white outline-none focus:border-teal-400"></select>
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Método de Pagamento</label>
-          <select id="modal-metodo-select" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white focus:border-teal-400 outline-none">
+          <select id="renovacao-metodo" class="w-full p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-sm text-white outline-none focus:border-teal-400">
             <option value="Dinheiro">Dinheiro</option>
             <option value="M-Pesa">M-Pesa</option>
             <option value="e-Mola">e-Mola</option>
             <option value="POS">POS / Cartão</option>
           </select>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="fecharModalRenovacao()" class="px-4 py-2.5 rounded-2xl bg-[#12222f] text-slate-300 text-xs font-bold">
-            Cancelar
-          </button>
-          <button type="submit" class="px-4 py-2.5 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-extrabold">
-            Confirmar Renovação
-          </button>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="fecharModalRenovacao()" class="flex-1 bg-[#12222f] hover:bg-slate-700 py-2.5 rounded-2xl text-sm font-semibold">Cancelar</button>
+          <button type="submit" id="btn-confirmar-renovacao" class="flex-1 bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold py-2.5 rounded-2xl text-sm">Confirmar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <!-- MODAL: CARTÃO DIGITAL DO ALUNO (QR CODE) -->
+  <div id="modal-cartao-qr" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-[#0c1720] p-5 sm:p-6 rounded-3xl w-full max-w-sm border border-teal-500/30 shadow-2xl text-center">
+      <div class="bg-[#04090e] border border-teal-500/30 rounded-2xl p-5 mb-4">
+        <p id="qr-cartao-academia" class="text-[11px] font-extrabold uppercase tracking-widest text-teal-400 mb-1">GYMCONTROL</p>
+        <h3 id="qr-cartao-aluno-nome" class="text-lg font-extrabold text-white">Nome do Aluno</h3>
+        <p id="qr-cartao-aluno-plano" class="text-xs text-slate-400 mt-0.5 mb-4">Plano Mensal</p>
+        <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
+          <div id="qr-code-container"></div>
+        </div>
+        <p id="qr-cartao-codigo-texto" class="text-[11px] font-mono text-slate-400 mt-3 break-all"></p>
+        <p class="text-[11px] text-teal-300/90 mt-1 font-semibold">Passe individual • Máximo 1 check-in por dia</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-2.5">
+        <button type="button" onclick="baixarCartaoQRCodePNG(event)"
+                class="py-2.5 px-3 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+          Baixar PNG
+        </button>
+        <button type="button" onclick="partilharCartaoQRCode(event)"
+                class="py-2.5 px-3 rounded-2xl bg-[#12222f] hover:bg-slate-700 text-teal-300 border border-teal-500/30 font-extrabold text-xs sm:text-sm transition">
+          Partilhar
+        </button>
+      </div>
+      <button type="button" onclick="fecharModalCartaoQR()"
+              class="w-full py-2.5 rounded-2xl bg-[#04090e] hover:bg-[#12222f] border border-slate-800 text-slate-300 text-xs font-bold transition">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: LEITOR DE QR CODE NA RECEÇÃO -->
+  <div id="modal-leitor-qr" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-[#0c1720] p-5 sm:p-6 rounded-3xl w-full max-w-md border border-slate-800 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Leitor de QR Code — Receção</h3>
+          <p class="text-[11px] text-slate-400">Aponta a câmara para o cartão do aluno (1 entrada/dia).</p>
+        </div>
+        <button type="button" onclick="fecharLeitorQRCode()"
+                class="w-8 h-8 rounded-xl bg-[#12222f] text-slate-300 hover:text-white flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+
+      <div id="qr-reader-viewport" class="w-full overflow-hidden rounded-2xl bg-black border border-slate-800 min-h-[250px]"></div>
+
+      <div id="qr-leitor-feedback" class="hidden mt-3 p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold"></div>
+
+      <div class="mt-3 flex gap-2">
+        <input type="text" id="qr-codigo-manual" placeholder="Ou cola o código (GYMCONTROL|...)"
+               class="flex-1 p-3 rounded-2xl bg-[#04090e] border border-slate-800 text-xs text-white focus:border-teal-400 outline-none">
+        <button type="button" onclick="processarCodigoQRManual()"
+                class="px-4 py-2.5 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs transition">
+          Validar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const TITULOS_ABAS = {
-      "aba-inicio": "Início & Check-in",
-      "aba-alunos": "Alunos",
-      "aba-historico-treinos": "Histórico de Treinos",
-      "aba-caixa": "Caixa & Relatórios",
-      "aba-definicoes": "Definições & Backup"
+    const MESES_ANO = [
+      { num: "01", nome: "Janeiro" },
+      { num: "02", nome: "Fevereiro" },
+      { num: "03", nome: "Março" },
+      { num: "04", nome: "Abril" },
+      { num: "05", nome: "Maio" },
+      { num: "06", nome: "Junho" },
+      { num: "07", nome: "Julho" },
+      { num: "08", nome: "Agosto" },
+      { num: "09", nome: "Setembro" },
+      { num: "10", nome: "Outubro" },
+      { num: "11", nome: "Novembro" },
+      { num: "12", nome: "Dezembro" }
+    ];
+
+    const NOMES_MESES_PT = {
+      janeiro: "01", jan: "01",
+      fevereiro: "02", fev: "02",
+      marco: "03", "março": "03", mar: "03",
+      abril: "04", abr: "04",
+      maio: "05", mai: "05",
+      junho: "06", jun: "06",
+      julho: "07", jul: "07",
+      agosto: "08", ago: "08",
+      setembro: "09", set: "09",
+      outubro: "10", out: "10",
+      novembro: "11", nov: "11",
+      dezembro: "12", dez: "12"
     };
 
-    function mudarAba(idAba) {
-      Object.keys(TITULOS_ABAS).forEach((aba) => {
-        const el = document.getElementById(aba);
-        const btn = document.getElementById(`btn-${aba}`);
-        if (el) el.classList.toggle("hidden", aba !== idAba);
-        if (btn) {
-          btn.className = aba === idAba
-            ? "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition bg-teal-400 text-slate-950 text-left"
-            : "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-slate-300 hover:bg-[#12222f] hover:text-white text-left";
+    function normalizarNumero(val) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+      if (val == null) return 0;
+      const limpo = String(val)
+        .replace(/\s+/g, "")
+        .replace(/MT/gi, "")
+        .replace(/MZN/gi, "")
+        .replace(/[^\d,.-]/g, "");
+      if (!limpo) return 0;
+      if (limpo.includes(",") && limpo.includes(".")) {
+        return Number(limpo.replace(/\./g, "").replace(",", ".")) || 0;
+      }
+      if (limpo.includes(",")) {
+        return Number(limpo.replace(",", ".")) || 0;
+      }
+      return Number(limpo) || 0;
+    }
+
+    function formatarMoedaMZ(valor) {
+      const num = normalizarNumero(valor);
+      return num.toLocaleString("pt-MZ", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " MT";
+    }
+
+    function obterChaveDataLocal(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function extrairDataISO(raw) {
+      if (raw == null || raw === "") return null;
+      if (typeof raw === "number" && Number.isFinite(raw)) {
+        const dt = new Date(raw);
+        return !isNaN(dt.getTime()) ? obterChaveDataLocal(dt) : null;
+      }
+      if (raw instanceof Date && !isNaN(raw.getTime())) {
+        return obterChaveDataLocal(raw);
+      }
+      const s = String(raw).trim();
+      if (/^\d{10,13}$/.test(s)) {
+        const ms = s.length === 10 ? Number(s) * 1000 : Number(s);
+        const dt = new Date(ms);
+        return !isNaN(dt.getTime()) ? obterChaveDataLocal(dt) : null;
+      }
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+      }
+      const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+      if (dmyMatch) {
+        const ano = dmyMatch[3].length === 2 ? `20${dmyMatch[3]}` : dmyMatch[3];
+        return `${ano}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
+      }
+      return null;
+    }
+
+    function extrairMesPagamento(p) {
+      if (!p || typeof p !== "object") return null;
+
+      const mesExplicito = p.mes ?? p.mes_num ?? p.month;
+      if (mesExplicito != null && String(mesExplicito).trim() !== "") {
+        const rawMes = String(mesExplicito).trim().toLowerCase();
+        if (NOMES_MESES_PT[rawMes]) return NOMES_MESES_PT[rawMes];
+        const digitos = rawMes.replace(/\D/g, "");
+        if (digitos && Number(digitos) >= 1 && Number(digitos) <= 12) {
+          return digitos.padStart(2, "0");
+        }
+      }
+
+      const iso = extrairDataISO(
+        p.dataHora ??
+        p.data_hora ??
+        p.data_pagamento ??
+        p.dataPagamento ??
+        p.data ??
+        p.created_at ??
+        p.createdAt ??
+        p.timestamp
+      );
+      return iso ? iso.slice(5, 7) : null;
+    }
+
+    function extrairValorPagamento(p) {
+      if (!p || typeof p !== "object") return 0;
+      const candidatosValor = [
+        p.valor,
+        p.montante,
+        p.total,
+        p.preco,
+        p.preço,
+        p.quantia,
+        p.amount
+      ];
+      for (const v of candidatosValor) {
+        if (v !== undefined && v !== null && String(v).trim() !== "") {
+          const num = normalizarNumero(v);
+          if (num !== 0 || String(v).trim() === "0") return num;
+        }
+      }
+      return 0;
+    }
+
+    async function obterGymIdAtivo() {
+      let gymIdAtivo = localStorage.getItem("gymcontrol_sessao_autenticada") || "";
+      if (!gymIdAtivo && typeof db !== "undefined" && db?.config) {
+        try {
+          const cfg = await db.config.get("academia_principal");
+          gymIdAtivo = cfg?.gymId || "";
+        } catch (_) {}
+      }
+      return gymIdAtivo;
+    }
+
+    async function coletarTodosPagamentos(pagamentosOpcional) {
+      const gymIdAtivo = await obterGymIdAtivo();
+      if (!gymIdAtivo) {
+        window.pagamentosCache = [];
+        return [];
+      }
+
+      const pertenceContaAtual = (item) => {
+        if (!item || typeof item !== "object") return false;
+        const itemGym = item.gymId || item.gym_id || "";
+        return itemGym === gymIdAtivo;
+      };
+
+      const listaFinal = [];
+      const vistos = new Set();
+
+      const adicionarItem = (item) => {
+        if (!pertenceContaAtual(item)) return;
+        const chave = item.uid || (item.id != null
+          ? `id:${item.id}`
+          : `${item.dataHora || item.data || item.created_at || ""}|${item.alunoNome || item.aluno || ""}|${extrairValorPagamento(item)}`);
+        if (!vistos.has(chave)) {
+          vistos.add(chave);
+          listaFinal.push(item);
+        }
+      };
+
+      if (Array.isArray(pagamentosOpcional)) {
+        pagamentosOpcional.forEach(adicionarItem);
+      }
+
+      if (typeof db !== "undefined" && db?.pagamentos && typeof db.pagamentos.toArray === "function") {
+        try {
+          const rows = await db.pagamentos.toArray();
+          if (Array.isArray(rows)) rows.forEach(adicionarItem);
+        } catch (_) {}
+      }
+
+      window.pagamentosCache = listaFinal;
+      return listaFinal;
+    }
+
+    function padronizarValoresNaTela() {
+      const idsValor = [
+        "stat-caixa-hoje",
+        "relatorio-total-semana",
+        "relatorio-total-mes",
+        "relatorio-total-mes-filtrado"
+      ];
+      idsValor.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = formatarMoedaMZ(el.textContent);
+        }
+      });
+    }
+
+    window.atualizarResumoMesSelecionado = async function (mesNum, pagamentosOpcional) {
+      const selectEl = document.getElementById("filtro-mes-faturamento");
+      const labelEl = document.getElementById("label-total-mes-filtrado");
+      const valorEl = document.getElementById("relatorio-total-mes-filtrado");
+      const mesAtualNum = obterChaveDataLocal().slice(5, 7);
+      const mesAlvo = String(mesNum || (selectEl && selectEl.value) || mesAtualNum).padStart(2, "0");
+      const mesObj = MESES_ANO.find(m => m.num === mesAlvo) || MESES_ANO[0];
+
+      if (selectEl && selectEl.value !== mesAlvo) {
+        selectEl.value = mesAlvo;
+      }
+      if (labelEl) {
+        labelEl.textContent = `Total de ${mesObj.nome}`;
+      }
+
+      const lista = await coletarTodosPagamentos(pagamentosOpcional);
+
+      const totalMes = lista.reduce((acc, p) => {
+        const m = extrairMesPagamento(p);
+        if (m === mesAlvo) {
+          return acc + extrairValorPagamento(p);
+        }
+        return acc;
+      }, 0);
+
+      if (valorEl) {
+        valorEl.textContent = formatarMoedaMZ(totalMes);
+      }
+    };
+
+    window.sincronizarTotaisCaixaERelatorios = async function (pagamentosOpcional) {
+      const lista = await coletarTodosPagamentos(pagamentosOpcional);
+      const agora = new Date();
+      const hojeISO = obterChaveDataLocal(agora);
+      const mesAtualStr = hojeISO.slice(0, 7);
+
+      const limite7Dias = new Date(agora);
+      limite7Dias.setHours(0, 0, 0, 0);
+      limite7Dias.setDate(limite7Dias.getDate() - 6);
+      const limite7DiasISO = obterChaveDataLocal(limite7Dias);
+
+      let totalHoje = 0;
+      let totalSemana = 0;
+      let totalMesAtual = 0;
+
+      lista.forEach((p) => {
+        const valor = extrairValorPagamento(p);
+        const dataISO = extrairDataISO(p.dataHora ?? p.data_hora ?? p.data ?? p.data_pagamento ?? p.created_at);
+        if (!dataISO) return;
+
+        if (dataISO === hojeISO) {
+          totalHoje += valor;
+        }
+        if (dataISO >= limite7DiasISO && dataISO <= hojeISO) {
+          totalSemana += valor;
+        }
+        if (dataISO.slice(0, 7) === mesAtualStr) {
+          totalMesAtual += valor;
         }
       });
 
-      const tituloEl = document.getElementById("titulo-secao-atual");
-      if (tituloEl && TITULOS_ABAS[idAba]) {
-        tituloEl.textContent = TITULOS_ABAS[idAba];
+      const elHoje = document.getElementById("stat-caixa-hoje");
+      const elSemana = document.getElementById("relatorio-total-semana");
+      const elMes = document.getElementById("relatorio-total-mes");
+
+      if (elHoje) elHoje.textContent = formatarMoedaMZ(totalHoje);
+      if (elSemana) elSemana.textContent = formatarMoedaMZ(totalSemana);
+      if (elMes) elMes.textContent = formatarMoedaMZ(totalMesAtual);
+
+      await window.atualizarResumoMesSelecionado(undefined, lista);
+      padronizarValoresNaTela();
+    };
+
+    window.popularMesesFaturamento = function (pagamentos) {
+      const selectEl = document.getElementById("filtro-mes-faturamento");
+      const mesAtualNum = obterChaveDataLocal().slice(5, 7);
+      if (selectEl && !selectEl.value) {
+        selectEl.value = mesAtualNum;
+      }
+      window.atualizarResumoMesSelecionado(selectEl ? selectEl.value : mesAtualNum, pagamentos);
+    };
+
+    window.selecionarMesFaturamento = async function (mesNum) {
+      const selectEl = document.getElementById("filtro-mes-faturamento");
+      if (selectEl) {
+        selectEl.value = mesNum;
+      }
+      await window.atualizarResumoMesSelecionado(mesNum);
+    };
+
+    window.mostrarFeedbackCheckin = function (tipo, mensagem, alunoObj = null) {
+      const banner = document.getElementById("feedback-checkin-banner");
+      if (!banner) return;
+
+      const estilos = {
+        sucesso: "bg-teal-500/15 border-teal-400/50 text-teal-200",
+        aviso: "bg-amber-500/15 border-amber-400/50 text-amber-200",
+        erro: "bg-rose-500/15 border-rose-400/50 text-rose-200"
+      };
+
+      banner.className = `mb-3.5 p-3.5 rounded-2xl border text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 transition ${estilos[tipo] || estilos.sucesso}`;
+
+      let botaoAcao = "";
+      if (alunoObj && (tipo === "erro" || tipo === "aviso") && typeof abrirModalRenovacao === "function") {
+        const alunoId = alunoObj.id ?? "";
+        const alunoNomeEscapado = String(alunoObj.nome || "").replace(/'/g, "\\'");
+        botaoAcao = `<button type="button" onclick="abrirModalRenovacao('${alunoId}', '${alunoNomeEscapado}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:bg-amber-300 transition">Renovar Plano</button>`;
       }
 
-      if (typeof toggleMenuLateral === "function") {
-        toggleMenuLateral(false);
-      }
+      banner.innerHTML = `
+        <div class="flex items-center gap-2 font-semibold">
+          <span>${tipo === "sucesso" ? "✓" : tipo === "aviso" ? "⚠" : "✕"}</span>
+          <span>${mensagem}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          ${botaoAcao}
+          <button type="button" onclick="document.getElementById('feedback-checkin-banner')?.classList.add('hidden')" class="text-xs opacity-75 hover:opacity-100 px-1.5">✕</button>
+        </div>
+      `;
+      banner.classList.remove("hidden");
+    };
+  </script>
 
-      if (typeof atualizarTudo === "function") {
-        atualizarTudo();
-      }
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("service-worker.js").catch(() => {});
+      });
     }
 
-    function toggleMenuLateral(abrir) {
-      const menu = document.getElementById("menu-lateral");
-      const backdrop = document.getElementById("menu-backdrop");
-      if (!menu || !backdrop) return;
+    // Oculta automaticamente o botão "Expirar" fora de localhost/desenvolvimento (APK / Produção)
+    (function controlarVisibilidadeBotaoExpirar() {
+      const host = window.location.hostname;
+      const isLocalDev =
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        window.location.protocol === "file:";
 
-      const deveAbrir = typeof abrir === "boolean"
-        ? abrir
-        : menu.classList.contains("-translate-x-full");
-
-      if (deveAbrir) {
-        menu.classList.remove("-translate-x-full");
-        backdrop.classList.remove("hidden");
-      } else {
-        menu.classList.add("-translate-x-full");
-        backdrop.classList.add("hidden");
+      const btnExpirar = document.getElementById("btn-simular-expiracao");
+      if (btnExpirar && !isLocalDev) {
+        btnExpirar.classList.add("hidden");
       }
-    }
+    })();
 
-    async function sincronizarManualAgora() {
-      try {
-        if (typeof db !== "undefined" && typeof puxarDadosContaDaNuvem === "function") {
-          const academia = await db.config.get("academia_principal");
-          if (academia?.gymId) {
-            if (typeof sincronizarLicencaNuvem === "function") {
-              await sincronizarLicencaNuvem(academia);
-            }
-            await puxarDadosContaDaNuvem(academia.gymId);
-            if (typeof atualizarTudo === "function") {
-              await atualizarTudo();
-            }
-            alert("Sincronização concluída!");
-          }
+    (function envolverAtualizacaoRelatorios() {
+      const nomesFuncoes = [
+        "carregarAlunosEstatisticasCaixa",
+        "carregarRelatoriosFinanceiros",
+        "carregarCheckinsHoje",
+        "atualizarTudo"
+      ];
+      nomesFuncoes.forEach((fnName) => {
+        const original = window[fnName];
+        if (typeof original === "function") {
+          window[fnName] = async function (...args) {
+            const res = await original.apply(this, args);
+            await window.sincronizarTotaisCaixaERelatorios();
+            return res;
+          };
         }
-      } catch (e) {
-        console.warn("Erro na sincronização manual:", e);
-      }
-    }
+      });
+    })();
 
-    window.addEventListener("DOMContentLoaded", () => {
-      if (typeof iniciarApp === "function") {
-        iniciarApp();
+    window.repoorLicencaTeste = async function () {
+      if (typeof db === "undefined") return;
+      const gymId = localStorage.getItem("gymcontrol_sessao_autenticada") || (await db.config.get("academia_principal"))?.gymId;
+      if (!gymId) return;
+      const mais30 = Date.now() + (30 * 24 * 60 * 60 * 1000);
+      if (typeof guardarContaAtiva === "function") {
+        const atual = typeof obterContaPorGymId === "function" ? await obterContaPorGymId(gymId) : null;
+        await guardarContaAtiva({ ...(atual || {}), gymId, licencaExpiraEm: mais30, ultimoAcesso: Date.now() });
+      } else {
+        await db.config.update("academia_principal", { licencaExpiraEm: mais30, ultimoAcesso: Date.now() });
       }
+      if (typeof iniciarApp === "function") await iniciarApp();
+    };
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const mesAtualNum = obterChaveDataLocal().slice(5, 7);
+      const selectEl = document.getElementById("filtro-mes-faturamento");
+      if (selectEl) selectEl.value = mesAtualNum;
+
+      if (typeof iniciarApp === "function") {
+        await iniciarApp();
+      } else {
+        document.getElementById("tela-cadastro-academia")?.classList.remove("hidden");
+      }
+
+      await window.sincronizarTotaisCaixaERelatorios();
     });
   </script>
 </body>
